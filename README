@@ -1,0 +1,21 @@
+chmod +x call && ./call
+
+dependencies:
+  - netcat
+  - alsa-utils (client only)
+  - gzip       (client only) (optional)
+  - openssl    (client only) (optional)
+  - gnupg      (client only) (optional
+
+on the server run "call server <port1> <port2>"
+on the client run "call client <server_ip> <server_port> <password>
+
+setting UDP environment variable enables UDP mode (do not use together with encryption)
+setting GZIP environment variable enables GZIP compression (may increase latency)
+setting GNUPG environment variable enables GnuPG instead of OpenSSL for cryptograph
+
+<password> is optional, encryption is disabled if unset
+two different clients should connect to two different ports (<port1> or <port2>
+
+press Enter to toggle microphone mute/unmute
+press Ctrl-C to cancel the call (to reconnect, server needs to be restarted first)

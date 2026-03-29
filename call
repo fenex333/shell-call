@@ -1,0 +1,89 @@
+#!/bin/sh
+
+if [ "$1" = "client" ]; then
+
+    HOST="$2"
+    PORT="$3"
+    PASS="$4"
+
+    if [ -z "$GZIP" ]; then
+        gzip="cat"
+        zcat="cat"
+    else
+        gzip="gzip"
+        zcat="zcat"
+    fi
+
+    if [ -z "$UDP" ]; then
+        udp=""
+    else
+        udp="-u"
+    fi
+
+    if [ -z "$PASS" ]; then
+        encrypt="cat"
+        decrypt="cat"
+    else
+        if [ -z "$GNUPG" ]; then
+            encrypt="openssl aes-256-cbc -a -e -md sha256 -pbkdf2 -salt -pass pass:\"$PASS\""
+            decrypt="openssl aes-256-cbc -a -d -md sha256 -pbkdf2 -salt -pass pass:\"$PASS\""
+        else
+            encrypt="gpg --batch --yes --symmetric --cipher-algo AES256 --digest-algo SHA256 --passphrase \"$PASS\" -o -"
+            decrypt="gpg --batch --yes --decrypt   --cipher-algo AES256 --digest-algo SHA256 --passphrase \"$PASS\" -o -"
+        fi
+    fi
+
+    arecord -f cd | $gzip | $encrypt | nc $udp $HOST $PORT | $decrypt | $zcat | aplay -f cd &
+
+    trap "kill -- -$$" 2
+
+    while true; do
+        read mute
+        amixer set Capture toggle
+    done
+
+elif [ "$1" = "server" ]; then
+
+    PORT1="$2"
+    PORT2="$3"
+
+    mkfifo pipe1
+    mkfifo pipe2
+
+    cat pipe2 | nc $udp -l -p $PORT1 | tee pipe1 > /dev/null &
+    cat pipe1 | nc $udp -l -p $PORT2 | tee pipe2 > /dev/null &
+
+    trap "rm -f pipe1 pipe2 && kill -- -$$" 2
+
+    while true; do
+        sleep 3600;
+    done
+
+else
+    echo "unknown mode, should be either 'server' or 'client'"
+    exit 1
+fi
+
+
+
+#    MIT License
+#
+#    Copyright (c) Ilya Ballet 2025
+#
+#    Permission is hereby granted, free of charge, to any person obtaining a copy
+#    of this software and associated documentation files (the "Software"), to deal
+#    in the Software without restriction, including without limitation the rights
+#    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+#    copies of the Software, and to permit persons to whom the Software is
+#    furnished to do so, subject to the following conditions:
+#
+#    The above copyright notice and this permission notice shall be included in all
+#    copies or substantial portions of the Software.
+#
+#    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+#    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+#    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+#    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+#    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+#    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+#    SOFTWARE
